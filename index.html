@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy Birthday SWAG</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; min-height: 100%; overflow: hidden; }
+    body.locked .stage,
+    body.locked .video-overlay,
+    body.locked .gif-overlay {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000;
+      display: grid;
+      place-items: center;
+      cursor: crosshair;
+      transition: opacity .35s ease, visibility .35s ease;
+    }
+
+    .start-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .target {
+      position: relative;
+      width: min(42vw, 320px);
+      aspect-ratio: 1;
+      animation: targetPulse .8s infinite alternate;
+    }
+
+    .target img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 20px;
+      box-shadow: 0 0 40px white;
+    }
+
+    .target::before,
+    .target::after {
+      content: '';
+      position: absolute;
+      background: #fff;
+      box-shadow: 0 0 0 3px #000;
+    }
+
+    .target::before {
+      left: 50%;
+      top: -35%;
+      width: 8px;
+      height: 170%;
+      transform: translateX(-50%);
+    }
+
+    .target::after {
+      top: 50%;
+      left: -35%;
+      height: 8px;
+      width: 170%;
+      transform: translateY(-50%);
+    }
+
+    .target-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 26px;
+      height: 26px;
+      background: red;
+      border: 4px solid white;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 25px red;
+    }
+
+    .start-text {
+      position: fixed;
+      left: 50%;
+      bottom: 10vh;
+      transform: translateX(-50%);
+      text-align: center;
+      font-family: Arial, sans-serif;
+      font-weight: 900;
+      font-size: clamp(18px, 3vw, 34px);
+      color: white;
+      text-shadow: 0 0 18px white;
+    }
+
+    .shot-flash {
+      position: fixed;
+      inset: 0;
+      background: white;
+      z-index: 9998;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .shot-flash.active {
+      animation: flash .22s ease-out;
+    }
+    body {
+      font-family: Impact, Haettenschweiler, 'Arial Black', sans-serif;
+      background: #00ff66;
+      color: white;
+      cursor: crosshair;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 10% 15%, #00ff5a 0 18%, transparent 19%),
+        radial-gradient(circle at 82% 20%, #ff00d4 0 24%, transparent 25%),
+        radial-gradient(circle at 45% 65%, #fffb00 0 18%, transparent 19%),
+        linear-gradient(115deg, #00fff7, #14ff00 24%, #ff00d4 55%, #ff4d00 76%, #fff700);
+      animation: hue 2.2s linear infinite, shake 0.11s infinite;
+    }
+
+    .stage::before {
+      content: '';
+      position: absolute;
+      inset: -18%;
+      background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.18) 0 8deg, transparent 8deg 18deg);
+      animation: spinBg 4s linear infinite;
+      mix-blend-mode: overlay;
+    }
+
+    .meme {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(1.65) contrast(1.18) brightness(1.04);
+      animation: zoom 1.05s ease-in-out infinite alternate;
+    }
+
+    .video-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      opacity: 0.2;
+      z-index: 100;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    .gif-overlay {
+      position: fixed;
+      z-index: 101;
+      width: min(28vw, 260px);
+      opacity: 0;
+      pointer-events: none;
+      filter: drop-shadow(8px 8px 0 #000) saturate(1.4);
+      transform: scale(0.2) rotate(-12deg);
+      transition: opacity .25s ease, transform .35s ease;
+    }
+
+    .gif-overlay.show {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+      animation: gifWiggle .45s infinite alternate;
+    }
+
+    .gif-bottom-right { right: 2vw; bottom: 2vh; }
+    .gif-bottom-left { left: 2vw; bottom: 2vh; }
+    .gif-top-center { left: 50%; top: 2vh; transform: translateX(-50%) scale(0.2) rotate(-12deg); }
+
+    .gif-top-center.show {
+      transform: translateX(-50%) scale(1) rotate(0deg);
+    }
+
+    @keyframes gifWiggle {
+      from { filter: drop-shadow(8px 8px 0 #000) saturate(1.4) hue-rotate(0deg); }
+      to { filter: drop-shadow(12px 12px 0 #ff00d4) saturate(1.8) hue-rotate(40deg); }
+    }
+
+    .headline {
+      position: absolute;
+      z-index: 10;
+      top: 2vh;
+      left: 50%;
+      transform: translateX(-50%) rotate(-2deg);
+      width: 100%;
+      text-align: center;
+      font-size: clamp(52px, 11vw, 150px);
+      line-height: .82;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #fff200;
+      -webkit-text-stroke: clamp(3px, .55vw, 8px) #070707;
+      text-shadow:
+        .06em .06em 0 #ff00d4,
+        .11em .11em 0 #00fff7,
+        0 0 30px #fff,
+        0 0 60px #ff00d4;
+      animation: titlePump .42s infinite alternate, glitch 1.15s infinite;
+      pointer-events: none;
+    }
+
+    .r3kt, .swag, .mlg, .wow {
+      position: absolute;
+      z-index: 11;
+      font-size: clamp(38px, 7vw, 96px);
+      color: white;
+      -webkit-text-stroke: 3px black;
+      text-shadow: 7px 7px 0 #000, 0 0 18px #fff;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+    .r3kt { left: 3vw; top: 22vh; transform: rotate(-8deg); animation: pop 0.6s infinite; }
+    .swag { right: 6vw; top: 6vh; color: #184bff; -webkit-text-stroke: 3px #fff; animation: rainbowText .55s infinite; }
+    .mlg { left: 50%; bottom: 3vh; transform: translateX(-50%); color: #fff; background: #2f64ff; padding: .1em .35em; border-radius: .15em; animation: bounce 0.48s infinite; }
+    .wow { right: 4vw; bottom: 12vh; color: #fffb00; animation: pop 0.5s infinite reverse; }
+
+    .deal, .doritos, .dew, .scope, .doge, .sanic {
+      position: absolute;
+      z-index: 12;
+      font-size: clamp(36px, 6vw, 84px);
+      filter: drop-shadow(6px 7px 0 #000);
+      animation: fly 3.3s linear infinite;
+      pointer-events: none;
+    }
+    .deal { top: 13vh; left: -12vw; animation-delay: 0s; }
+    .doritos { top: 52vh; left: -10vw; animation-delay: .7s; }
+    .dew { top: 31vh; left: -14vw; animation-delay: 1.4s; }
+    .scope { top: 70vh; left: -12vw; animation-delay: 2.1s; }
+    .doge { top: 6vh; left: -16vw; animation-delay: 2.7s; }
+    .sanic { top: 78vh; left: -13vw; animation-delay: 3.1s; }
+
+    .crosshair {
+      position: absolute;
+      z-index: 13;
+      left: 50%;
+      top: 50%;
+      width: min(24vw, 210px);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border: 8px solid rgba(255,255,255,.88);
+      border-radius: 50%;
+      box-shadow: 0 0 0 4px black, 0 0 30px white;
+      animation: aim 1.1s infinite steps(2);
+      pointer-events: none;
+    }
+    .crosshair::before, .crosshair::after {
+      content: '';
+      position: absolute;
+      background: white;
+      box-shadow: 0 0 0 3px black;
+    }
+    .crosshair::before { left: 50%; top: -38%; width: 8px; height: 176%; transform: translateX(-50%); }
+    .crosshair::after { top: 50%; left: -38%; height: 8px; width: 176%; transform: translateY(-50%); }
+
+    .laser {
+      position: absolute;
+      z-index: 9;
+      width: 200vw;
+      height: 7px;
+      left: -50vw;
+      top: 50vh;
+      background: #ff004c;
+      box-shadow: 0 0 18px #ff004c, 0 0 50px #fff;
+      transform: rotate(20deg);
+      animation: laser 0.28s infinite alternate;
+      pointer-events: none;
+    }
+
+    .toast {
+      position: absolute;
+      z-index: 20;
+      left: 50%;
+      bottom: 1.6vh;
+      transform: translateX(-50%);
+      font-family: Arial, sans-serif;
+      font-weight: 1000;
+      font-size: clamp(16px, 2.8vw, 32px);
+      padding: 12px 20px;
+      border: 4px solid white;
+      background: rgba(0,0,0,.78);
+      border-radius: 999px;
+      box-shadow: 0 0 24px white;
+      white-space: nowrap;
+    }
+
+    .particle {
+      position: fixed;
+      z-index: 30;
+      top: -30px;
+      font-size: 32px;
+      animation: fall linear forwards;
+      pointer-events: none;
+      filter: drop-shadow(3px 3px 0 #000);
+    }
+
+    @keyframes targetPulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+    @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes hue { to { filter: hue-rotate(360deg); } }
+    @keyframes shake {
+      0%, 100% { transform: translate(0,0); }
+      25% { transform: translate(3px,-3px); }
+      50% { transform: translate(-3px,2px); }
+      75% { transform: translate(2px,3px); }
+    }
+    @keyframes zoom { from { transform: scale(1.02); } to { transform: scale(1.09) rotate(.6deg); } }
+    @keyframes spinBg { to { transform: rotate(360deg); } }
+    @keyframes titlePump { from { transform: translateX(-50%) scale(1) rotate(-2deg); } to { transform: translateX(-50%) scale(1.08) rotate(2deg); } }
+    @keyframes glitch {
+      0%, 88%, 100% { clip-path: inset(0 0 0 0); }
+      90% { clip-path: inset(0 0 62% 0); transform: translateX(-52%) skew(8deg); }
+      94% { clip-path: inset(38% 0 0 0); transform: translateX(-48%) skew(-8deg); }
+    }
+    @keyframes pop { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.25); } }
+    @keyframes bounce { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-22px) scale(1.18); } }
+    @keyframes rainbowText { to { filter: hue-rotate(360deg); transform: rotate(9deg) scale(1.14); } }
+    @keyframes fly { from { transform: translateX(-10vw) rotate(0deg); } to { transform: translateX(125vw) rotate(720deg); } }
+    @keyframes aim { 0% { left: 47%; top: 48%; } 33% { left: 53%; top: 44%; } 66% { left: 50%; top: 54%; } }
+    @keyframes laser { from { opacity: .15; transform: rotate(15deg) translateY(-30px); } to { opacity: 1; transform: rotate(-18deg) translateY(30px); } }
+    @keyframes fall { to { transform: translateY(112vh) rotate(900deg); } }
+  </style>
+</head>
+<body class="locked">
+  <div class="start-screen" id="startScreen">
+    <div class="target" id="startTarget">
+      <!-- ВСТАВЬ СЮДА ФОТКУ -->
+      <img src="Target.png" alt="target" />
+    </div>
+    </div>
+    <div class="start-text">НАВЕДИСЬ В ЦЕНТР И ВЫСТРЕЛИ</div>
+  </div>
+  <div class="shot-flash" id="shotFlash"></div>
+  <!-- ВИДЕО ПОВЕРХ ВСЕГО: положи рядом файл overlay.mp4 -->
+  <video class="video-overlay" id="overlayVideo" src="overlay.mp4" autoplay loop playsinline></video>
+
+  <!-- GIF-ПОВЕРХ ВСЕГО: появляются после первого клика -->
+  <img class="gif-overlay gif-bottom-right" id="gifRight" src="snoop-dance.gif" alt="gif right" />
+  <img class="gif-overlay gif-bottom-left" id="gifLeft" src="mlg-frog.gif" alt="gif left" />
+  <img class="gif-overlay gif-top-center" id="gifTop" src="illuminati-memes.gif" alt="gif top" />
+  <section class="stage" onclick="megaBoom()">
+    <img class="meme" src="meme.png" alt="MLG birthday meme" />
+    <div class="laser"></div>
+    <div class="crosshair"></div>
+
+    <h1 class="headline">Happy<br>Birthday</h1>
+    <div class="r3kt">LOSTEG OMG</div>
+    <div class="swag">$WAG</div>
+    <div class="mlg">MLG 🎮</div>
+    <div class="wow">WOW!!!</div>
+
+    <div class="deal">😎</div>
+    <div class="doritos">🔺</div>
+    <div class="dew">🥤</div>
+    <div class="scope">🎯</div>
+    <div class="doge">🐕</div>
+    <div class="sanic">💨</div>
+
+    <div class="toast">click = airhorn birthday explosion 🔊🎉</div>
+  </section>
+
+  <!-- ФОНОВАЯ МУЗЫКА -->
+  <audio id="bgMusic" src="videoplayback_XXX_cut.mp3" loop></audio>
+
+  <script>
+    const symbols = ['🎉','🎂','💥','🔺','🥤','😎','🎁','🔥','⭐','💸','🎮'];
+
+    function particle() {
+      const el = document.createElement('div');
+      el.className = 'particle';
+      el.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+      el.style.left = Math.random() * 100 + 'vw';
+      el.style.animationDuration = (Math.random() * 1.8 + 1.7) + 's';
+      el.style.fontSize = (Math.random() * 38 + 22) + 'px';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function megaBoom() {
+      document.body.style.transform = 'scale(1.035)';
+      setTimeout(() => document.body.style.transform = '', 120);
+      for (let i = 0; i < 120; i++) setTimeout(particle, i * 8);
+    }
+
+    setInterval(particle, 95);
+    setInterval(() => {
+      document.querySelector('.toast').textContent = Math.random() > .5
+        ? 'HAPPY BIRTHDAY, NAstyA 🔥'
+        : 'GET NOSCOPED BY CAKE 🎂🎯';
+    }, 1100);
+    // Пытаемся запустить видео со звуком сразу при открытии.
+    // Важно: многие браузеры блокируют autoplay со звуком, поэтому есть fallback на первый клик.
+    const overlayVideo = document.getElementById('overlayVideo');
+    overlayVideo.volume = 1;
+    overlayVideo.muted = false;
+
+    function startMedia() {
+      const bg = document.getElementById('bgMusic');
+      if (bg && bg.paused) bg.play().catch(() => {});
+      if (overlayVideo && overlayVideo.paused) overlayVideo.play().catch(() => {});
+
+      document.getElementById('gifRight').classList.add('show');
+      document.getElementById('gifLeft').classList.add('show');
+      document.getElementById('gifTop').classList.add('show');
+    }
+
+    function unlockSite() {
+      document.body.classList.remove('locked');
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('shotFlash').classList.add('active');
+      startMedia();
+      megaBoom();
+    }
+
+    document.getElementById('startTarget').addEventListener('click', unlockSite, { once: true });
+  </script>
+</body>
+</html>
